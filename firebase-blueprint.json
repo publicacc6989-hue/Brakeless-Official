@@ -1,0 +1,477 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Verified administrator UID record granting access to Developer Studio cloud state and backups.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the administrator.",
+          "maxLength": 128
+        },
+        "email": {
+          "type": "string",
+          "description": "Verified administrator email address.",
+          "maxLength": 320
+        },
+        "role": {
+          "type": "string",
+          "description": "Administrative role identifier.",
+          "enum": ["admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": ["uid", "email", "role", "createdAt", "updatedAt"]
+    },
+    "DevStudioPublicConfig": {
+      "title": "DevStudioPublicConfig",
+      "description": "Publicly readable Developer Studio configuration, pricing, stock counts, bike tunes, rider/camera rig configs, and item catalog IDs.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the admin who initialized the document.",
+          "maxLength": 128
+        },
+        "version": {
+          "type": "integer",
+          "description": "Dev Studio schema version."
+        },
+        "clientUpdatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO timestamp of the latest studio mutation.",
+          "maxLength": 64
+        },
+        "availability": {
+          "type": "object",
+          "description": "Per-item Dev and Player availability toggles."
+        },
+        "pricing": {
+          "type": "object",
+          "description": "Catalog pricing overrides."
+        },
+        "stockLimits": {
+          "type": "object",
+          "description": "Limited edition stock caps."
+        },
+        "stockClaimed": {
+          "type": "object",
+          "description": "Limited edition claimed counts."
+        },
+        "sprintConfig": {
+          "type": "object",
+          "description": "Fixie sprint pose and spider-sprint tuning config."
+        },
+        "mtbSprintConfig": {
+          "type": "object",
+          "description": "MTB sprint pose and spider-sprint tuning config."
+        },
+        "characterConfig": {
+          "type": "object",
+          "description": "Rider proportion and IK rig offsets."
+        },
+        "cameraConfig": {
+          "type": "object",
+          "description": "First-person and chest-mount camera pose configuration."
+        },
+        "bikeTunes": {
+          "type": "object",
+          "description": "Per-frameset physics tuning overrides."
+        },
+        "versionState": {
+          "type": "object",
+          "description": "Current game semver badge and release changelog entries."
+        },
+        "catalogItemIds": {
+          "type": "array",
+          "description": "Bounded list of active item IDs stored in devStudioItems."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "ownerUid",
+        "version",
+        "clientUpdatedAt",
+        "availability",
+        "pricing",
+        "stockLimits",
+        "stockClaimed",
+        "sprintConfig",
+        "mtbSprintConfig",
+        "characterConfig",
+        "cameraConfig",
+        "bikeTunes",
+        "versionState",
+        "catalogItemIds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DevStudioItem": {
+      "title": "DevStudioItem",
+      "description": "Modular Developer Studio catalog item (custom bike, stock bike override, custom wheelset, custom part, map HDRI, or custom artwork).",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "description": "Creator admin UID.",
+          "maxLength": 128
+        },
+        "kind": {
+          "type": "string",
+          "description": "Studio item category.",
+          "enum": [
+            "customBike",
+            "stockOverride",
+            "customWheelset",
+            "customPart",
+            "mapHdri",
+            "customArtwork"
+          ]
+        },
+        "itemKey": {
+          "type": "string",
+          "description": "Original ID or mapId within Developer Studio.",
+          "maxLength": 128
+        },
+        "data": {
+          "type": "object",
+          "description": "Structured metadata map for this item (large binary payloads stored as chunkRefs)."
+        },
+        "chunkRefs": {
+          "type": "array",
+          "description": "Bounded list of devStudioChunks document IDs holding binary/text asset slices."
+        },
+        "deleted": {
+          "type": "boolean",
+          "description": "Soft-delete marker so clients can ignore removed items safely."
+        },
+        "clientUpdatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO timestamp when item metadata changed.",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "ownerUid",
+        "kind",
+        "itemKey",
+        "data",
+        "chunkRefs",
+        "deleted",
+        "clientUpdatedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DevStudioChunk": {
+      "title": "DevStudioChunk",
+      "description": "Fixed-size UTF-8 or Base64 asset payload slice belonging to a DevStudioItem.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "description": "Admin UID that uploaded this chunk.",
+          "maxLength": 128
+        },
+        "parentItemId": {
+          "type": "string",
+          "description": "Document ID of the parent devStudioItems record.",
+          "maxLength": 128
+        },
+        "index": {
+          "type": "integer",
+          "description": "Zero-based slice index within the payload."
+        },
+        "data": {
+          "type": "string",
+          "description": "Payload substring slice (under 750KB to remain well below Firestore 1MiB document limit).",
+          "maxLength": 750000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": ["ownerUid", "parentItemId", "index", "data", "createdAt", "updatedAt"]
+    },
+    "DevStudioAccountBackup": {
+      "title": "DevStudioAccountBackup",
+      "description": "Admin-only snapshot of player account records and beta slots for disaster recovery after server container restarts.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "description": "Admin UID who saved this snapshot.",
+          "maxLength": 128
+        },
+        "accounts": {
+          "type": "array",
+          "description": "Bounded list of backed-up Beta account records."
+        },
+        "clientUpdatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO timestamp of the snapshot.",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": ["ownerUid", "accounts", "clientUpdatedAt", "createdAt", "updatedAt"]
+    },
+    "PlayerCloudSave": {
+      "title": "PlayerCloudSave",
+      "description": "Private owner-scoped cloud save containing game progression, bike builds, custom frames/handlebars, and preferences.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the save owner.",
+          "maxLength": 128
+        },
+        "bestScore": {
+          "type": "integer",
+          "description": "Highest downhill/run score achieved by this player."
+        },
+        "progression": {
+          "type": "object",
+          "description": "Player cash, rank points, skill points, stats, DS record, and owned items."
+        },
+        "bikeConfig": {
+          "type": "object",
+          "description": "Currently active bike configuration."
+        },
+        "categoryBuilds": {
+          "type": "object",
+          "description": "Separate active Fixie and MTB category bike builds."
+        },
+        "savedBuilds": {
+          "type": "array",
+          "description": "Bounded list of user-named saved bike builds."
+        },
+        "customFrames": {
+          "type": "array",
+          "description": "Bounded list of custom Frame Builder geometry designs."
+        },
+        "customHandlebars": {
+          "type": "array",
+          "description": "Bounded list of custom Handlebar Maker designs."
+        },
+        "settings": {
+          "type": "object",
+          "description": "Gameplay, audio, camera, graphics, and control preferences."
+        },
+        "linkedUsername": {
+          "type": "string",
+          "description": "Linked BRAKELESS Beta username.",
+          "maxLength": 64
+        },
+        "linkedBetaCode": {
+          "type": "string",
+          "description": "Linked personal Beta Code for cross-device login convenience.",
+          "maxLength": 32
+        },
+        "accountBackup": {
+          "type": "object",
+          "description": "Optional cryptographic account backup for seamless restore onto restarted servers."
+        },
+        "clientUpdatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO timestamp of the save.",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "ownerUid",
+        "bestScore",
+        "progression",
+        "bikeConfig",
+        "categoryBuilds",
+        "savedBuilds",
+        "customFrames",
+        "customHandlebars",
+        "settings",
+        "linkedUsername",
+        "linkedBetaCode",
+        "clientUpdatedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public Drag Sprint and Rank leaderboard entry containing zero PII.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the player.",
+          "maxLength": 128
+        },
+        "username": {
+          "type": "string",
+          "description": "Display handle.",
+          "maxLength": 32
+        },
+        "betaSlot": {
+          "type": "integer",
+          "description": "Closed Beta slot number."
+        },
+        "rankName": {
+          "type": "string",
+          "description": "Rank tier display title.",
+          "maxLength": 48
+        },
+        "rankPoints": {
+          "type": "integer",
+          "description": "Total Rank Points."
+        },
+        "dsRaces": {
+          "type": "integer",
+          "description": "Total Drag Sprint races completed."
+        },
+        "dsWins": {
+          "type": "integer",
+          "description": "Total Drag Sprint wins."
+        },
+        "dsLosses": {
+          "type": "integer",
+          "description": "Total Drag Sprint losses."
+        },
+        "dsBestTimeSec": {
+          "type": "number",
+          "description": "Best 200m Drag Sprint time in seconds (0 if none recorded)."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Whether this entry is visible on public leaderboards."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "ownerUid",
+        "username",
+        "betaSlot",
+        "rankName",
+        "rankPoints",
+        "dsRaces",
+        "dsWins",
+        "dsLosses",
+        "dsBestTimeSec",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": {
+        "$ref": "#/entities/AdminUser"
+      },
+      "description": "Verified administrator identities authorized to publish Developer Studio assets and backups."
+    },
+    "/devStudio/{docId}": {
+      "schema": {
+        "$ref": "#/entities/DevStudioPublicConfig"
+      },
+      "description": "Global Developer Studio config document (docId='public') mirrored for instant player loads across server restarts."
+    },
+    "/devStudioItems/{itemId}": {
+      "schema": {
+        "$ref": "#/entities/DevStudioItem"
+      },
+      "description": "Modular Developer Studio catalog items referenced by devStudio/public.catalogItemIds."
+    },
+    "/devStudioChunks/{chunkId}": {
+      "schema": {
+        "$ref": "#/entities/DevStudioChunk"
+      },
+      "description": "Asset payload slices for custom 3D models, textures, HDRI skies, and artworks."
+    },
+    "/devStudioBackups/{backupId}": {
+      "schema": {
+        "$ref": "#/entities/DevStudioAccountBackup"
+      },
+      "description": "Admin-only roster backups of Beta player accounts and credentials."
+    },
+    "/playerSaves/{userId}": {
+      "schema": {
+        "$ref": "#/entities/PlayerCloudSave"
+      },
+      "description": "Owner-only persistent game progression, garage builds, custom frames/bars, and preferences."
+    },
+    "/leaderboard/{userId}": {
+      "schema": {
+        "$ref": "#/entities/LeaderboardEntry"
+      },
+      "description": "Public Drag Sprint leaderboard entries scoped without PII."
+    }
+  }
+}

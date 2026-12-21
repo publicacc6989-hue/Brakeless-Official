@@ -1,0 +1,6 @@
+{
+  "name": "BRAKELESS",
+  "description": "3D fixed-gear & MTB downhill cycling game with custom bikes, multiplayer, and Map Studio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

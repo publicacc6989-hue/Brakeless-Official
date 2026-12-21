@@ -1,0 +1,72 @@
+{
+  "totalBytes": 21953744,
+  "partSize": 1372109,
+  "compression": "gzip",
+  "uncompressedBytes": 41954328,
+  "parts": [
+    {
+      "path": "/models/lcg3-parts/part-000.bin",
+      "bytes": 1372109
+    },
+    {
+      "path": "/models/lcg3-parts/part-001.bin",
+      "bytes": 1372109
+    },
+    {
+      "path": "/models/lcg3-parts/part-002.bin",
+      "bytes": 1372109
+    },
+    {
+      "path": "/models/lcg3-parts/part-003.bin",
+      "bytes": 1372109
+    },
+    {
+      "path": "/models/lcg3-parts/part-004.bin",
+      "bytes": 1372109
+    },
+    {
+      "path": "/models/lcg3-parts/part-005.bin",
+      "bytes": 1372109
+    },
+    {
+      "path": "/models/lcg3-parts/part-006.bin",
+      "bytes": 1372109
+    },
+    {
+      "path": "/models/lcg3-parts/part-007.bin",
+      "bytes": 1372109
+    },
+    {
+      "path": "/models/lcg3-parts/part-008.bin",
+      "bytes": 1372109
+    },
+    {
+      "path": "/models/lcg3-parts/part-009.bin",
+      "bytes": 1372109
+    },
+    {
+      "path": "/models/lcg3-parts/part-010.bin",
+      "bytes": 1372109
+    },
+    {
+      "path": "/models/lcg3-parts/part-011.bin",
+      "bytes": 1372109
+    },
+    {
+      "path": "/models/lcg3-parts/part-012.bin",
+      "bytes": 1372109
+    },
+    {
+      "path": "/models/lcg3-parts/part-013.bin",
+      "bytes": 1372109
+    },
+    {
+      "path": "/models/lcg3-parts/part-014.bin",
+      "bytes": 1372109
+    },
+    {
+      "path": "/models/lcg3-parts/part-015.bin",
+      "bytes": 1372109
+    }
+  ]
+}

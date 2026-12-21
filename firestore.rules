@@ -1,0 +1,542 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default-Deny Catch-All)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrapAdminEmail() {
+      return isVerifiedEmail() && request.auth.token.email == 'legresojoemarie11@gmail.com';
+    }
+
+    function isAdmin() {
+      return isVerifiedEmail() && (
+        isBootstrapAdminEmail() ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'role', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() > 0 && data.email.size() <= 320
+        && data.role == 'admin'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDevStudioPublicConfig(data) {
+      return data.keys().hasAll([
+          'ownerUid',
+          'version',
+          'clientUpdatedAt',
+          'availability',
+          'pricing',
+          'stockLimits',
+          'stockClaimed',
+          'sprintConfig',
+          'mtbSprintConfig',
+          'characterConfig',
+          'cameraConfig',
+          'bikeTunes',
+          'versionState',
+          'catalogItemIds',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid',
+          'version',
+          'clientUpdatedAt',
+          'availability',
+          'pricing',
+          'stockLimits',
+          'stockClaimed',
+          'sprintConfig',
+          'mtbSprintConfig',
+          'characterConfig',
+          'cameraConfig',
+          'bikeTunes',
+          'versionState',
+          'catalogItemIds',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.ownerUid)
+        && data.version is int && data.version >= 1 && data.version <= 1000
+        && data.clientUpdatedAt is string && data.clientUpdatedAt.size() > 0 && data.clientUpdatedAt.size() <= 64
+        && data.availability is map
+        && data.pricing is map
+        && data.stockLimits is map
+        && data.stockClaimed is map
+        && data.sprintConfig is map
+        && data.mtbSprintConfig is map
+        && data.characterConfig is map
+        && data.cameraConfig is map
+        && data.bikeTunes is map
+        && data.versionState is map
+        && data.catalogItemIds is list && data.catalogItemIds.size() <= 250
+        && (data.catalogItemIds.size() == 0 || (data.catalogItemIds[0] is string && data.catalogItemIds[0].size() <= 128))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDevStudioItem(data) {
+      return data.keys().hasAll([
+          'ownerUid',
+          'kind',
+          'itemKey',
+          'data',
+          'chunkRefs',
+          'deleted',
+          'clientUpdatedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid',
+          'kind',
+          'itemKey',
+          'data',
+          'chunkRefs',
+          'deleted',
+          'clientUpdatedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.ownerUid)
+        && data.kind is string
+        && data.kind in ['customBike', 'stockOverride', 'customWheelset', 'customPart', 'mapHdri', 'customArtwork']
+        && data.itemKey is string && data.itemKey.size() > 0 && data.itemKey.size() <= 128
+        && data.data is map
+        && data.chunkRefs is list && data.chunkRefs.size() <= 64
+        && (data.chunkRefs.size() == 0 || (data.chunkRefs[0] is string && data.chunkRefs[0].size() <= 128))
+        && data.deleted is bool
+        && data.clientUpdatedAt is string && data.clientUpdatedAt.size() > 0 && data.clientUpdatedAt.size() <= 64
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDevStudioChunk(data) {
+      return data.keys().hasAll(['ownerUid', 'parentItemId', 'index', 'data', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerUid', 'parentItemId', 'index', 'data', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerUid)
+        && isValidId(data.parentItemId)
+        && data.index is int && data.index >= 0 && data.index <= 512
+        && data.data is string && data.data.size() <= 750000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDevStudioAccountBackup(data) {
+      return data.keys().hasAll(['ownerUid', 'accounts', 'clientUpdatedAt', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerUid', 'accounts', 'clientUpdatedAt', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerUid)
+        && data.accounts is list && data.accounts.size() <= 1000
+        && (data.accounts.size() == 0 || data.accounts[0] is map)
+        && data.clientUpdatedAt is string && data.clientUpdatedAt.size() > 0 && data.clientUpdatedAt.size() <= 64
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPlayerCloudSave(data) {
+      return data.keys().hasAll([
+          'ownerUid',
+          'bestScore',
+          'progression',
+          'bikeConfig',
+          'categoryBuilds',
+          'savedBuilds',
+          'customFrames',
+          'customHandlebars',
+          'settings',
+          'linkedUsername',
+          'linkedBetaCode',
+          'clientUpdatedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid',
+          'bestScore',
+          'progression',
+          'bikeConfig',
+          'categoryBuilds',
+          'savedBuilds',
+          'customFrames',
+          'customHandlebars',
+          'settings',
+          'linkedUsername',
+          'linkedBetaCode',
+          'accountBackup',
+          'clientUpdatedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.ownerUid)
+        && data.bestScore is int && data.bestScore >= 0
+        && data.progression is map
+        && data.bikeConfig is map
+        && data.categoryBuilds is map
+        && data.savedBuilds is list && data.savedBuilds.size() <= 60
+        && (data.savedBuilds.size() == 0 || data.savedBuilds[0] is map)
+        && data.customFrames is list && data.customFrames.size() <= 40
+        && (data.customFrames.size() == 0 || data.customFrames[0] is map)
+        && data.customHandlebars is list && data.customHandlebars.size() <= 40
+        && (data.customHandlebars.size() == 0 || data.customHandlebars[0] is map)
+        && data.settings is map
+        && data.linkedUsername is string && data.linkedUsername.size() <= 64
+        && data.linkedBetaCode is string && data.linkedBetaCode.size() <= 32
+        && (!('accountBackup' in data) || data.accountBackup is map)
+        && data.clientUpdatedAt is string && data.clientUpdatedAt.size() > 0 && data.clientUpdatedAt.size() <= 64
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.keys().hasAll([
+          'ownerUid',
+          'username',
+          'betaSlot',
+          'rankName',
+          'rankPoints',
+          'dsRaces',
+          'dsWins',
+          'dsLosses',
+          'dsBestTimeSec',
+          'isPublic',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid',
+          'username',
+          'betaSlot',
+          'rankName',
+          'rankPoints',
+          'dsRaces',
+          'dsWins',
+          'dsLosses',
+          'dsBestTimeSec',
+          'isPublic',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.ownerUid)
+        && data.username is string && data.username.size() > 0 && data.username.size() <= 32
+        && data.betaSlot is int && data.betaSlot >= 0 && data.betaSlot <= 1000000
+        && data.rankName is string && data.rankName.size() > 0 && data.rankName.size() <= 48
+        && data.rankPoints is int && data.rankPoints >= 0
+        && data.dsRaces is int && data.dsRaces >= 0
+        && data.dsWins is int && data.dsWins >= 0
+        && data.dsLosses is int && data.dsLosses >= 0
+        && data.dsBestTimeSec is number && data.dsBestTimeSec >= 0
+        && data.isPublic is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFeedbackReport(data) {
+      return data.keys().hasAll([
+          'ownerUid',
+          'type',
+          'status',
+          'title',
+          'description',
+          'reporterName',
+          'mapId',
+          'appVersion',
+          'deviceInfo',
+          'devNote',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid',
+          'type',
+          'status',
+          'title',
+          'description',
+          'reporterName',
+          'mapId',
+          'appVersion',
+          'deviceInfo',
+          'devNote',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.ownerUid)
+        && data.type is string && data.type in ['bug', 'suggestion']
+        && data.status is string && data.status in ['open', 'in_progress', 'resolved', 'dismissed']
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 120
+        && data.description is string && data.description.size() >= 6 && data.description.size() <= 1500
+        && data.reporterName is string && data.reporterName.size() > 0 && data.reporterName.size() <= 48
+        && data.mapId is string && data.mapId.size() <= 64
+        && data.appVersion is string && data.appVersion.size() <= 32
+        && data.deviceInfo is string && data.deviceInfo.size() <= 180
+        && data.devNote is string && data.devNote.size() <= 600
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // Verified Admin Identities
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
+      allow list: if false;
+      allow create: if isSignedIn()
+        && isVerifiedEmail()
+        && isValidId(adminUid)
+        && request.auth.uid == adminUid
+        && isValidAdminUser(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (isBootstrapAdminEmail() || isAdmin());
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // Public Developer Studio Config (non-PII catalog, pricing, rig configs)
+    match /devStudio/{docId} {
+      allow get: if isValidId(docId) && docId == 'public';
+      allow list: if false;
+      allow create: if isAdmin()
+        && isValidId(docId)
+        && docId == 'public'
+        && isValidDevStudioPublicConfig(incoming())
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(docId)
+        && docId == 'public'
+        && isValidDevStudioPublicConfig(incoming())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'version',
+          'clientUpdatedAt',
+          'availability',
+          'pricing',
+          'stockLimits',
+          'stockClaimed',
+          'sprintConfig',
+          'mtbSprintConfig',
+          'characterConfig',
+          'cameraConfig',
+          'bikeTunes',
+          'versionState',
+          'catalogItemIds',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Public Developer Studio Catalog Items
+    match /devStudioItems/{itemId} {
+      allow get: if isValidId(itemId);
+      allow list: if false;
+      allow create: if isAdmin()
+        && isValidId(itemId)
+        && isValidDevStudioItem(incoming())
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(itemId)
+        && isValidDevStudioItem(incoming())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().kind == existing().kind
+        && incoming().itemKey == existing().itemKey
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'data',
+          'chunkRefs',
+          'deleted',
+          'clientUpdatedAt',
+          'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(itemId);
+    }
+
+    // Chunked Binary/Text Payloads for Developer Studio Items
+    match /devStudioChunks/{chunkId} {
+      allow get: if isValidId(chunkId);
+      allow list: if false;
+      allow create: if isAdmin()
+        && isValidId(chunkId)
+        && isValidDevStudioChunk(incoming())
+        && incoming().ownerUid == request.auth.uid
+        && (
+          exists(/databases/$(database)/documents/devStudioItems/$(incoming().parentItemId)) ||
+          existsAfter(/databases/$(database)/documents/devStudioItems/$(incoming().parentItemId))
+        )
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(chunkId)
+        && isValidDevStudioChunk(incoming())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().parentItemId == existing().parentItemId
+        && incoming().index == existing().index
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['data', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(chunkId);
+    }
+
+    // Admin-Only Beta Account Roster Backups
+    match /devStudioBackups/{backupId} {
+      allow get: if isAdmin() && isValidId(backupId);
+      allow list: if false;
+      allow create: if isAdmin()
+        && isValidId(backupId)
+        && isValidDevStudioAccountBackup(incoming())
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(backupId)
+        && isValidDevStudioAccountBackup(incoming())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['accounts', 'clientUpdatedAt', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(backupId);
+    }
+
+    // Owner-Only Player Cloud Saves
+    match /playerSaves/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if false;
+      allow create: if isVerifiedEmail()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidPlayerCloudSave(incoming())
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedEmail()
+        && isValidId(userId)
+        && (request.auth.uid == userId || isAdmin())
+        && isValidPlayerCloudSave(incoming())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'bestScore',
+          'progression',
+          'bikeConfig',
+          'categoryBuilds',
+          'savedBuilds',
+          'customFrames',
+          'customHandlebars',
+          'settings',
+          'linkedUsername',
+          'linkedBetaCode',
+          'accountBackup',
+          'clientUpdatedAt',
+          'updatedAt'
+        ]);
+      allow delete: if isVerifiedEmail() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+    }
+
+    // Public Zero-PII Drag Sprint & Rank Leaderboard
+    match /leaderboard/{userId} {
+      allow get: if isValidId(userId) && (
+        resource.data.isPublic == true ||
+        (isSignedIn() && (request.auth.uid == userId || isAdmin()))
+      );
+      allow list: if resource.data.isPublic == true;
+      allow create: if isVerifiedEmail()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidLeaderboardEntry(incoming())
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedEmail()
+        && isValidId(userId)
+        && (request.auth.uid == userId || isAdmin())
+        && isValidLeaderboardEntry(incoming())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'username',
+          'betaSlot',
+          'rankName',
+          'rankPoints',
+          'dsRaces',
+          'dsWins',
+          'dsLosses',
+          'dsBestTimeSec',
+          'isPublic',
+          'updatedAt'
+        ]);
+      allow delete: if isVerifiedEmail() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+    }
+
+    // Player Bug Reports & Suggestions (submitter creates/reads own; admin reviews/triages/deletes all)
+    match /feedback/{reportId} {
+      allow get: if isSignedIn() && isValidId(reportId) && (
+        resource.data.ownerUid == request.auth.uid || isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.ownerUid == request.auth.uid || isAdmin()
+      );
+      allow create: if isVerifiedEmail()
+        && isValidId(reportId)
+        && isValidFeedbackReport(incoming())
+        && incoming().ownerUid == request.auth.uid
+        && incoming().status == 'open'
+        && incoming().devNote == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(reportId)
+        && isValidFeedbackReport(incoming())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().type == existing().type
+        && incoming().title == existing().title
+        && incoming().description == existing().description
+        && incoming().reporterName == existing().reporterName
+        && incoming().mapId == existing().mapId
+        && incoming().appVersion == existing().appVersion
+        && incoming().deviceInfo == existing().deviceInfo
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'devNote', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(reportId);
+    }
+  }
+}

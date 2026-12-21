@@ -1,0 +1,116 @@
+BRAKELESS — CLOUDFLARE R2 ASSET HOSTING MIGRATION Instructions for the
+AI Studio coding assistant
+
+PROJECT CONTEXT Project name: BRAKELESS Website:
+https://brakeless.ai.studio
+
+BRAKELESS is a browser-based 3D fixed-gear cycling game. The game
+currently runs on its existing AI Studio website/hosting setup. Large 3D
+assets (typically 50–100 MB GLB files, plus textures and other
+resources) are currently hosted through the existing setup. Some players
+experience HTTP 429 / “Rate exceeded” errors while loading the website
+or assets, while other players can still play.
+
+GOAL Help migrate large static game assets to Cloudflare R2, while
+keeping the existing AI Studio website/frontend and game functionality
+in place.
+
+IMPORTANT: DO NOT rebuild or redesign BRAKELESS. Do not change gameplay,
+physics, controls, rendering, UI, progression, accounts, or unrelated
+code. Make the smallest safe changes needed for external asset hosting.
+
+TARGET ARCHITECTURE - Existing AI Studio hosting: continue serving the
+BRAKELESS website/frontend at https://brakeless.ai.studio. - Cloudflare
+R2: store large static assets such as GLB models, textures, environment
+files, and other suitable static resources. - Public asset delivery: use
+a Cloudflare-managed public R2 custom domain or another correctly
+configured public delivery method. - Optional later improvement:
+Cloudflare Workers may be considered for private asset access or APIs,
+but do not add Workers unless genuinely required.
+
+TASKS 1. Inspect the current BRAKELESS project and identify every
+location where large assets are loaded, including GLB files, textures,
+environment maps, audio, and dynamically generated asset URLs. 2.
+Identify which files should move to R2 and which files should remain
+bundled or hosted with the frontend. 3. Do not assume a bucket, domain,
+API token, or credentials already exist. Tell me exactly what I must
+create/configure in the Cloudflare dashboard. 4. Propose a clean asset
+URL structure, for example: https://ASSET-DOMAIN/models/…
+https://ASSET-DOMAIN/textures/… Use a placeholder until I provide the
+real domain. 5. Update the project so asset URLs come from one central
+configurable base URL, rather than hardcoding the asset domain in many
+files. 6. Preserve existing relative paths, filenames, case sensitivity,
+file formats, and loading behavior wherever possible. 7. Preserve GLB
+loading features, including loading progress, error handling, and any
+existing caching or retry logic. 8. Ensure cross-origin requests work.
+Explain and configure the required R2 CORS rules for this game’s actual
+request methods and headers. Do not use wildcard origins unnecessarily
+if the production domain is known. 9. Do not expose R2 access keys,
+secret keys, API tokens, or other credentials in frontend JavaScript,
+HTML, or public files. Public asset URLs may be used for intentionally
+public game assets. 10. Do not make every asset load simultaneously.
+Preserve or improve the existing loading strategy, and avoid duplicate
+requests. 11. If appropriate, support browser caching with correct cache
+headers for versioned/static assets. Do not cache frequently changing
+game data as if it were immutable. 12. Add graceful error handling so a
+failed asset request does not crash the entire game. Log the failed
+asset URL and useful error details. 13. Keep a fallback option or
+clearly documented rollback path to the old asset URLs until the R2
+migration is verified. 14. Do not delete or overwrite the original
+assets. Do not remove the old hosting path until I confirm the migration
+works.
+
+PERFORMANCE AND COMPATIBILITY REQUIREMENTS - Target mobile browsers as
+well as desktop browsers. - The game uses WebGL. Do not change the
+renderer or graphics settings as part of this migration. - Large GLB
+files must be served as binary files with correct content types and
+support normal browser fetch behavior. - Avoid loading the same large
+GLB repeatedly when it is already cached or loaded. - Do not claim that
+R2/CDN guarantees a specific FPS. This migration is for asset delivery
+reliability and reduced dependence on the current asset host, not a
+replacement for rendering optimization. - Explain any limitations
+involving large downloads, bandwidth, caching, CORS, or R2 pricing.
+
+WORKFLOW — FOLLOW THIS ORDER
+
+PHASE 1: AUDIT ONLY - Inspect the BRAKELESS codebase and report the
+asset-loading files, current URL patterns, and likely source of the 429
+errors. - List the files/folders that should be uploaded to R2. -
+Identify any assets that should not be moved. - Do not edit code yet.
+
+PHASE 2: SETUP INSTRUCTIONS - Give me step-by-step Cloudflare dashboard
+instructions to create an R2 bucket and enable public delivery using a
+custom domain. - Tell me the exact bucket name/folder structure and CORS
+configuration to use. - Use placeholders for account-specific values and
+secrets. - Explain how to upload the assets, including a practical
+bulk-upload method. - Clearly distinguish public bucket URLs from
+private S3-compatible API credentials.
+
+PHASE 3: CODE CHANGES Only after the R2 domain and asset upload
+structure are confirmed: - Implement the centralized asset base URL. -
+Update only the necessary BRAKELESS asset-loading references. - Keep a
+temporary fallback to the old asset host if practical. - Show me every
+changed file and explain each change.
+
+PHASE 4: VERIFICATION Provide a test checklist: - Open
+https://brakeless.ai.studio. - Load several GLB models and textures. -
+Test on mobile and desktop. - Check browser network requests for
+successful responses and correct content types. - Confirm CORS is
+working. - Confirm no R2 credentials are exposed. - Confirm the old
+frontend and gameplay still work. - Test with multiple simultaneous
+players if possible. - Check whether 429 errors still occur and identify
+which host/API returns them.
+
+IMPORTANT RESPONSE RULES - Do not pretend you have access to my
+Cloudflare account or can create the bucket yourself. - Do not invent
+the R2 domain, bucket name, account ID, credentials, or current project
+file paths. - Do not ask me to paste secret keys into the chat or into
+frontend code. - Give me one actionable step at a time when dashboard
+actions or terminal commands are required. - Before making broad
+changes, explain the impact and wait for confirmation. - If you cannot
+safely inspect or modify a file, tell me exactly what you need.
+
+START NOW Begin with PHASE 1 (AUDIT ONLY). Inspect the existing
+BRAKELESS project and report the current asset-loading architecture and
+the smallest safe migration plan. Do not edit any files until the audit
+is complete and I approve the plan.
